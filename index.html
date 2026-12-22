@@ -27,23 +27,52 @@
                 threshold: 0.01
             };
 
+            // Limita downloads simultâneos e tenta novamente em falhas temporárias.
+            const queue = [];
+            let active = 0;
+            const limit = 4;
+            function pump() {
+                while (active < limit && queue.length) {
+                    const img = queue.shift();
+                    active++;
+                    let finished = false;
+                    let timeout;
+                    const finish = (ok) => {
+                        if (finished) return;
+                        finished = true;
+                        clearTimeout(timeout);
+                        img.onload = null;
+                        img.onerror = null;
+                        active--;
+                        if (ok) {
+                            img.classList.add('loaded');
+                            img.style.opacity = '1';
+                            img.removeAttribute('data-src');
+                        } else {
+                            const attempts = Number(img.dataset.attempts || 0) + 1;
+                            img.dataset.attempts = String(attempts);
+                            if (attempts < 4) {
+                                setTimeout(() => { queue.push(img); pump(); }, 1500 * attempts);
+                            } else {
+                                img.style.opacity = '1';
+                                img.title = 'Clique para abrir a imagem';
+                            }
+                        }
+                        pump();
+                    };
+                    img.onload = () => finish(true);
+                    img.onerror = () => finish(false);
+                    timeout = setTimeout(() => { finish(false); img.removeAttribute('src'); }, 20000);
+                    img.decoding = 'async';
+                    img.loading = 'eager';
+                    img.src = img.dataset.src;
+                }
+            }
             const loadVisual = (img) => {
-                if (img.dataset.src && img.dataset.loaded !== "true") {
-                    const imageUrl = img.dataset.src;
-                    img.dataset.loaded = "true";
-                    img.decoding = "async";
-                    // The observer already defers loading; avoid a second lazy-loading delay.
-                    img.loading = "eager";
-                    img.fetchPriority = "auto";
-                    img.onload = () => {
-                        img.classList.add('loaded');
-                        img.style.opacity = "1";
-                        img.removeAttribute('data-src');
-                    };
-                    img.onerror = () => {
-                        img.dataset.loaded = "false";
-                    };
-                    img.src = imageUrl;
+                if (img.dataset.src && img.dataset.loaded !== 'true') {
+                    img.dataset.loaded = 'true';
+                    queue.push(img);
+                    pump();
                 }
             };
 
