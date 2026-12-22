@@ -23,14 +23,14 @@
             const isMobileDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches;
             const observerOptions = {
                 root: null,
-                rootMargin: isMobileDevice ? '80px 0px' : '250px 0px',
+                rootMargin: isMobileDevice ? '150px 0px' : '450px 0px',
                 threshold: 0.01
             };
 
             // Limita downloads simultâneos e tenta novamente em falhas temporárias.
             const queue = [];
             let active = 0;
-            const limit = 4;
+            const limit = isMobileDevice ? 6 : 12;
             function pump() {
                 while (active < limit && queue.length) {
                     const img = queue.shift();
@@ -52,7 +52,7 @@
                             const attempts = Number(img.dataset.attempts || 0) + 1;
                             img.dataset.attempts = String(attempts);
                             if (attempts < 4) {
-                                setTimeout(() => { queue.push(img); pump(); }, 1500 * attempts);
+                                setTimeout(() => { queue.push(img); pump(); }, 500 * attempts);
                             } else {
                                 img.style.opacity = '1';
                                 img.title = 'Clique para abrir a imagem';
@@ -62,7 +62,7 @@
                     };
                     img.onload = () => finish(true);
                     img.onerror = () => finish(false);
-                    timeout = setTimeout(() => { finish(false); img.removeAttribute('src'); }, 20000);
+                    timeout = setTimeout(() => { finish(false); img.removeAttribute('src'); }, 12000);
                     img.decoding = 'async';
                     img.loading = 'eager';
                     img.src = img.dataset.src;
