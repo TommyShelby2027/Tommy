@@ -23,17 +23,18 @@
                const isMobileDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches;
                const observerOptions = {
                    root: null,
-                   rootMargin: isMobileDevice ? '80px 0px' : '250px 0px',
+                   rootMargin: isMobileDevice ? '500px 0px' : '900px 0px',
                    threshold: 0.01
                };
 
-               const loadVisual = (img) => {
+               window.loadVisual = (img) => {
                    if (img.dataset.src && img.dataset.loaded !== "true") {
                        const imageUrl = img.dataset.src;
                        img.dataset.loaded = "true";
                        img.decoding = "async";
-                       img.loading = "lazy";
-                       img.fetchPriority = "low";
+                       // O IntersectionObserver já controla o carregamento; não atrasar duas vezes.
+                       img.loading = "eager";
+                       img.fetchPriority = "auto";
                        img.onload = () => {
                            img.classList.add('loaded');
                            img.style.opacity = "1";
@@ -49,7 +50,7 @@
                window.observer = new IntersectionObserver((entries, self) => {
                    entries.forEach(entry => {
                        if (entry.isIntersecting) {
-                           loadVisual(entry.target);
+                           window.loadVisual(entry.target);
                            self.unobserve(entry.target);
                        }
                    });
@@ -632,6 +633,11 @@ img{content-visibility:auto;contain-intrinsic-size:300px 300px;image-rendering:-
                    target.classList.add('active');
                    target.scrollTop = 0;
                    document.querySelector('.content-area').scrollTop = 0;
+
+                   // Ao abrir Pcback Static, carregar imediatamente as três imagens.
+                   if (id === 'pcback-static') {
+                       target.querySelectorAll('img.lazy').forEach(img => window.loadVisual(img));
+                   }
                }
 
                const buttons = document.querySelectorAll('.nav-btn');
