@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tommy Professional Gallery</title>
+    <title>WRS Professional Gallery</title>
 
     <!-- Prioriza somente os recursos visuais usados assim que a página abre. -->
     <link rel="preload" as="image" href="https://i.imgur.com/LYUWaJ2.jpeg" fetchpriority="high">
@@ -32,8 +32,9 @@
                     const imageUrl = img.dataset.src;
                     img.dataset.loaded = "true";
                     img.decoding = "async";
-                    img.loading = "lazy";
-                    img.fetchPriority = "low";
+                    // The observer already defers loading; avoid a second lazy-loading delay.
+                    img.loading = "eager";
+                    img.fetchPriority = "auto";
                     img.onload = () => {
                         img.classList.add('loaded');
                         img.style.opacity = "1";
